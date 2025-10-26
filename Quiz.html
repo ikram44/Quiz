@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>اختبار تجويد تفاعلي</title>
+<style>
+body { font-family: Arial, sans-serif; direction: rtl; margin: 20px; background: #ffe4e1; }
+h1, h2 { text-align: center; color: #2E8B57; }
+.question { margin-bottom: 25px; padding: 15px; border: 1px solid #ccc; border-radius: 10px; background-color: #fff0f5; position: relative; overflow: hidden; }
+.options button { display: block; margin: 5px 0; padding: 10px; width: 100%; border-radius: 5px; border: none; cursor: pointer; font-size: 16px; transition: transform 0.2s; }
+.options button:hover { transform: scale(1.02); }
+.correct { background-color: #4CAF50; color: white; }
+.wrong { background-color: #f44336; color: white; }
+.feedback { margin-top: 10px; font-weight: bold; font-size: 16px; }
+#result { text-align: center; font-size: 24px; font-weight: bold; color: #2E8B57; margin-top: 30px; }
+#funnyMessage { text-align: center; margin-top: 20px; font-size: 18px; color: #ff4500; }
+.explanation { margin-top: 10px; font-style: italic; color: #333; }
+#quizContainer { display:none; }
+
+.falling {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  font-size: 24px;
+  pointer-events: none;
+  animation: fall 2s linear forwards;
+}
+@keyframes fall {
+  0% { top: -40px; opacity: 1; transform: rotate(0deg); }
+  100% { top: 100%; opacity: 0; transform: rotate(360deg); }
+}
+</style>
+</head>
+<body>
+
+<h1>اختبار تجويد تفاعلي / Quiz Tajweed</h1>
+<h2>إعداد: إكرام خليف</h2>
+
+<div id="startContainer" style="text-align:center;">
+<label>الاسم / Nom: <input type="text" id="studentName"></label><br><br>
+<button onclick="startQuiz()">ابدأ الاختبار / Commencer le quiz</button>
+</div>
+
+<div id="quizContainer"></div>
+<div id="funnyMessage"></div>
+<div id="result"></div>
+
+<audio id="correctSound" src="https://www.soundjay.com/buttons/sounds/button-3.mp3"></audio>
+<audio id="wrongSound" src="https://www.soundjay.com/buttons/sounds/button-10.mp3"></audio>
+
+<script>
+const questions = [
+  { text: "الحكم التجويدي في قوله تعالى: 'عليمٌ حكيم'", options: ["أ) إدغام كامل بغنة", "ب) إدغام كامل بدون غنة", "ج) إدغام ناقص بغنة", "د) الإظهار الحقيقي"], correct: 3, explanation: "الإظهار الحقيقي لأن النون الساكنة قبل حرف الحلق يظهر بوضوح بدون غنة." },
+  { text: "الحكم التجويدي في قوله تعالى: 'مِنْهُم'", options: ["أ) إدغام كامل بغنة", "ب) إدغام كامل بدون غنة", "ج) إدغام ناقص بغنة", "د) الإظهار الحقيقي"], correct: 3, explanation: "الإظهار الحقيقي لأن الميم الساكنة قبل الحرف الحلقى تُظهر بوضوح." },
+  { text: "الحكم التجويدي في قوله تعالى: 'غفورٌ رحيم'", options: ["أ) مد طبيعي", "ب) مد واجب متصل", "ج) مد جائز منفصل", "د) مد لازم كلمي مثقل"], correct: 0, explanation: "المد الطبيعي هنا بدون شروط خاصة." }
+];
+
+let currentQuestion = 0;
+let score = 0;
+let studentName = "";
+
+function startQuiz() {
+  studentName = document.getElementById('studentName').value.trim();
+  if(studentName === "") { alert("يرجى إدخال الاسم / Veuillez entrer votre nom"); return; }
+  document.getElementById('startContainer').style.display = "none";
+  document.getElementById('quizContainer').style.display = "block";
+  showQuestion();
+}
+
+function showQuestion() {
+  if(currentQuestion >= questions.length){
+    showResult();
+    return;
+  }
+  const q = questions[currentQuestion];
+  const quizDiv = document.getElementById('quizContainer');
+  let html = `<div class="question"><p><strong>السؤال ${currentQuestion+1}:</strong> ${q.text}</p><div class="options">`;
+  q.options.forEach((opt, index)=>{
+    html += `<button onclick="checkAnswer(this, ${index === q.correct}, '${q.explanation.replace(/'/g,"\\'")}')">${opt}</button>`;
+  });
+  html += `</div><div class="feedback"></div><div class="explanation"></div></div>`;
+  quizDiv.innerHTML = html;
+  document.getElementById('funnyMessage').innerHTML = "";
+}
+
+function createFallingEmoji(emoji, count=1) {
+  for(let i=0;i<count;i++){
+    const div = document.createElement('div');
+    div.classList.add('falling');
+    div.textContent = emoji;
+    div.style.left = Math.random() * 90 + '%';
+    div.style.animationDuration = (1.5 + Math.random()*1.5) + 's';
+    document.body.appendChild(div);
+    setTimeout(()=>div.remove(), 3000);
+  }
+}
+
+function checkAnswer(button, correct, explanation) {
+  const q = questions[currentQuestion];
+  const feedback = button.parentElement.nextElementSibling;
+  const explanationDiv = feedback.nextElementSibling;
+  const correctSound = document.getElementById('correctSound');
+  const wrongSound = document.getElementById('wrongSound');
+
+  if(correct){
+    button.classList.add('correct');
+    feedback.textContent = "🎉 أحسنت! إجابة صحيحة!";
+    explanationDiv.textContent = "💡 شرح: " + explanation;
+    correctSound.play();
+    score++;
+    createFallingEmoji('🎁', 5);
+    createFallingEmoji('🎉', 5);
+  } else {
+    button.classList.add('wrong');
+    feedback.textContent = "❌ إجابة خاطئة!";
+    explanationDiv.textContent = "💡 الإجابة الصحيحة: " + q.options[q.correct] + " - " + explanation;
+    wrongSound.play();
+    document.getElementById('funnyMessage').innerHTML = `😤 <strong>غضبانة إكرام!</strong><br>يا ${studentName}، حاول مرة أخرى 😂`;
+    createFallingEmoji('💢', 5);
+    createFallingEmoji('🔥', 5);
+  }
+
+  const buttons = button.parentElement.querySelectorAll('button');
+  buttons.forEach(b => b.disabled = true);
+
+  setTimeout(()=>{
+    currentQuestion++;
+    showQuestion();
+  }, 2000);
+}
+
+function showResult() {
+  document.getElementById('quizContainer').style.display = "none";
+  const resultDiv = document.getElementById('result');
+  resultDiv.innerHTML = `<h2>🏆 النتيجة النهائية لـ ${studentName} :</h2>
+                         <p>${score} / ${questions.length}</p>`;
+  // Si toutes les réponses sont correctes
+  if(score === questions.length){
+    for(let i=0;i<20;i++){ createFallingEmoji('🎁'); createFallingEmoji('🎉'); createFallingEmoji('✨'); }
+    resultDiv.innerHTML += `<h3>🎊 مبروك! كل شيء صحيح! 🎊</h3>`;
+  }
+}
+</script>
+
+</body>
+</html>
